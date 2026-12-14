@@ -94,10 +94,12 @@ def bars():
         yc = 168 + i * GAP
         bw = max(6, BW * c / top)
         last = i == len(YEARS) - 1
+        live = last and y == CUR
         label = fmt(c)
         out += (f'<text x="560" y="{yc+4.5}" style="font:{"700 " if last else ""}13px {MONO};fill:{INK if last else MUTED}">{y}</text>'
-                f'<rect x="{X}" y="{yc-BH/2}" width="{bw:.1f}" height="{BH}" rx="5" fill="{"url(#barh)" if last else G1}" opacity="{1 if last else .25+.55*c/top:.2f}" class="growx" style="animation-delay:{.9+i*.18:.2f}s"/>'
-                f'<text x="{X+bw+8:.1f}" y="{yc+4.5}" class="val fade" style="animation-delay:{1.2+i*.18:.2f}s{";font-weight:700" if last else ""}">{label}</text>')
+                f'<rect x="{X}" y="{yc-BH/2}" width="{bw:.1f}" height="{BH}" rx="5" fill="{"url(#barh)" if last else G1}" opacity="{1 if last else .25+.55*c/top:.2f}" class="growx{" live" if live else ""}" style="animation-delay:{.9+i*.18:.2f}s{f", 2.4s" if live else ""}"/>'
+                f'<text x="{X+bw+8:.1f}" y="{yc+4.5}" class="val fade" style="animation-delay:{1.2+i*.18:.2f}s{";font-weight:700" if last else ""}">{label}</text>'
+                + (f'<text x="{X+bw+14+len(label)*7.3:.1f}" y="{yc+4}" class="ongo"><tspan class="pulse">●</tspan> ongoing</text>' if live else ""))
         ends.append((X + bw + 8 + len(label) * 7.3, yc))
     import math as _m
     for i in range(len(YEARS) - 1):
@@ -203,6 +205,10 @@ svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewB
   .fade{{animation:rise .7s ease both}}
   .growx{{transform-box:fill-box;transform-origin:left;animation:growx .9s cubic-bezier(.2,.8,.2,1) both}}
   .ring{{transform-box:fill-box;transform-origin:center;animation:ping 2s ease-out 2.4s infinite}}
+  .live{{animation:growx .9s cubic-bezier(.2,.8,.2,1) both,live 2.2s ease-in-out infinite}}
+  .pulse{{animation:live 2.2s ease-in-out infinite}}
+  .ongo{{font:9px {SANS};fill:{G2};letter-spacing:.5px}}
+  @keyframes live{{50%{{opacity:.45}}}}
   .blink{{animation:blink 1.4s steps(2,start) infinite}}
   @keyframes draw{{to{{stroke-dashoffset:0}}}}
   @keyframes fade{{from{{opacity:0}}}}
@@ -226,7 +232,7 @@ svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewB
 {chart(32, 500, 300, 160)}
 {bars()}
 <text x="32" y="352" style="font:10px {MONO};fill:{FAINT}">accelerating every year ⇒ RSI factor: <tspan fill="{G2}" font-weight="700">{"ON" if S["accelerating"] else "warming up"}</tspan></text>
-<text x="808" y="22" style="font:9px {SANS};fill:{FAINT}" text-anchor="end">live from GitHub · {S["today"]}</text>
+<text x="808" y="22" style="font:9px {SANS};fill:{FAINT}" text-anchor="end">get yours ↗ github.com/collasanta/commits-exe · live · {S["today"]}</text>
 </svg>'''
 
 open(os.path.join(HERE, "rsi-card.svg"), "w").write(svg)
