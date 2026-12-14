@@ -93,16 +93,17 @@ def stats(created, today, days):
     monday = today - dt.timedelta(today.weekday())
     this_week = win(monday, today)
     last_week_same = win(monday - dt.timedelta(7), today - dt.timedelta(7))
+    last_week = win(monday - dt.timedelta(7), monday - dt.timedelta(1))
     this_month = win(today.replace(day=1), today)
     pm_end = today.replace(day=1) - dt.timedelta(1)
     last_month_same = win(pm_end.replace(day=1), pm_end.replace(day=min(today.day, pm_end.day)))
 
     return dict(
-        this_week=this_week, last_week_same=last_week_same, week_start=str(monday),
+        this_week=this_week, last_week=last_week, last_week_same=last_week_same, week_start=str(monday),
         this_month=this_month, last_month_same=last_month_same,
         login=LOGIN, created=created, today=str(today), total=sum(days.values()),
         months=mk, monthly=mv, cumulative=cum, yearly=yearly, year_factors=factors,
-        growth_per_year=math.exp(b), doubling_days=365 * math.log(2) / b, r2=1 - ss_res / ss_tot,
+        growth_per_year=math.exp(b), fit_a=a, fit_b=b, doubling_days=365 * math.log(2) / b, r2=1 - ss_res / ss_tot,
         last365=last365, yoy=last365 / max(prev365, 1), last30=last30, mom=last30 / max(prev30, 1),
         per_day=last30 / 30, rsi=rsi_series[-1], rsi_series=rsi_series,
         accelerating=all(factors[i] > factors[i - 1] for i in range(1, len(factors))),
