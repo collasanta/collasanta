@@ -46,6 +46,37 @@ yt = "".join(f'<text x="{xs[i]:.1f}" y="{y0+20}" class="ax" text-anchor="middle"
 grid = "".join(f'<line x1="{x0}" x2="{x1}" y1="{y0-(y0-y1)*f:.1f}" y2="{y0-(y0-y1)*f:.1f}" stroke="{LINE}" stroke-dasharray="2 5"/>' for f in (.5, 1))
 ex, ey = xs[-1], ys[-1]
 
+# ---- past peaks: the best month of each finished year, + the previous record line ----
+MON = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
+peaks = []
+for yr in sorted({k[:4] for k in M}):
+    if int(yr) >= CUR:
+        continue
+    idx = [i for i, k in enumerate(M) if k[:4] == yr]
+    i = max(idx, key=lambda j: V[j])
+    if V[i] > 0 and len(idx) > 1:
+        peaks.append(i)
+pk = ""
+for n, i in enumerate(peaks):
+    px, py = xs[i], ys[i]
+    near_next = n + 1 < len(peaks) and xs[peaks[n + 1]] - px < 58
+    near_prev = n > 0 and px - xs[peaks[n - 1]] < 58
+    anc, tx = ("end", px + 3) if near_next else ("start", px - 3) if near_prev else ("middle", px)
+    ty = py - 12
+    d = 2.3 + n * .15
+    pk += (f'<g class="fade" style="animation-delay:{d:.2f}s">'
+           f'<circle cx="{px:.1f}" cy="{py:.1f}" r="3.5" fill="#0b0f14" stroke="{G1}" stroke-width="2"/>'
+           f'<text x="{tx:.1f}" y="{ty-11:.1f}" class="pv" text-anchor="{anc}">{fmt(V[i])}</text>'
+           f'<text x="{tx:.1f}" y="{ty:.1f}" class="pm" text-anchor="{anc}">{MON[int(M[i][5:])-1]} \'{M[i][2:4]}</text></g>')
+rec = ""
+if peaks:
+    r = max(peaks, key=lambda j: V[j])
+    if V[-1] > V[r]:
+        ry = ys[r]
+        rec = (f'<g class="fade" style="animation-delay:{2.3+len(peaks)*.15:.2f}s">'
+               f'<line x1="{xs[r]:.1f}" x2="{ex:.1f}" y1="{ry:.1f}" y2="{ry:.1f}" stroke="{G2}" stroke-width="1" stroke-dasharray="3 4" opacity=".7"/>'
+               f'<text x="{ex-26:.1f}" y="{ry-6:.1f}" class="rec" text-anchor="end">×{V[-1]/V[r]:.1f} the old record</text></g>')
+
 # ---- yearly bars (right) ----
 top = max(c for _, c in YEARS)
 bx, bw_max = 612, 98
@@ -99,6 +130,7 @@ svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewB
   .big{{font:700 26px {MONO};fill:{INK}}}
   .sub{{font:11px {SANS};fill:{G1}}}
   .yr{{font:13px {MONO};fill:{MUTED}}} .hot{{fill:{INK};font-weight:700}}
+  .pv{{font:700 11px {MONO};fill:{INK}}} .pm{{font:9px {SANS};fill:{MUTED}}} .rec{{font:600 10px {SANS};fill:{G2}}}
   .val{{font:12px {MONO};fill:{INK}}}
   .fac{{font:700 12px {MONO};fill:{G1}}} .hotf{{fill:{G2};font-size:14px}}
   .draw{{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 2.2s cubic-bezier(.6,0,.2,1) .2s forwards}}
@@ -131,6 +163,8 @@ svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewB
 {grid}
 <path d="{area}" fill="url(#ar)" class="area"/>
 <path d="{line}" pathLength="1" stroke="url(#ln)" stroke-width="2.5" fill="none" stroke-linejoin="round" stroke-linecap="round" class="draw" filter="url(#glow)"/>
+{rec}
+{pk}
 <g class="tip">
   <circle cx="{ex:.1f}" cy="{ey:.1f}" r="4" fill="none" stroke="{G2}" stroke-width="2" class="ring"/>
   <circle cx="{ex:.1f}" cy="{ey:.1f}" r="4.5" fill="{G2}"/>
