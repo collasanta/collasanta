@@ -1,4 +1,4 @@
-"""The profile card: 'Am I exponential yet?' — D1, styled + animated (CSS inside the SVG,
+"""The profile card: 'commits.exe' — D1, styled + animated (CSS inside the SVG,
 which GitHub renders; no JS). Reads stats.json from fetch.py, writes rsi/rsi-card.svg."""
 import json, os
 
@@ -28,10 +28,9 @@ def P(xs, ys): return "M" + " L".join(f"{x:.1f},{y:.1f}" for x, y in zip(xs, ys)
 
 def verdict():
     g = S["growth_per_year"]
-    if S["accelerating"] and g > 1.3: return "Yes — and accelerating."
-    if g > 1.3: return "Yes."
-    if g > 1.0: return "Not yet. Growing, though."
-    return "Not yet."
+    if g > 1.3: return "status: exponential"
+    if g > 1.0: return "status: linear-ish"
+    return "status: compiling..."
 
 
 # ---- monthly chart (left) ----
@@ -100,20 +99,26 @@ rows = "".join(rows)
 # ---- live counters (top right) ----
 tm, lm = S["this_month"], S["last_month_same"]
 mom = tm / lm if lm else None
-chips = [("this week", fmt(S["this_week"]), "since Monday"),
-         ("this month", fmt(tm), f"×{mom:.1f} vs last month" if mom else "so far")]
+import datetime as _dt
+_MON = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
+_t = _dt.date.fromisoformat(S["today"]); _w = _dt.date.fromisoformat(S["week_start"])
+_pm = (_t.replace(day=1) - _dt.timedelta(1))
+week_sub = "today (Mon)" if _w == _t else f"Mon {_w.day} → today"
+month_sub = f"×{S['this_month']/S['last_month_same']:.1f} vs {_MON[_pm.month-1]} 1–{min(_t.day, _pm.day)}" if S["last_month_same"] else f"{_MON[_t.month-1]} 1–{_t.day}"
+chips = [("commits this week", fmt(S["this_week"]), week_sub),
+         ("commits this month", fmt(tm), month_sub)]
 ch = ""
 for i, (a, b, c) in enumerate(chips):
-    cx = 560 + i * 130
+    cx = 560 + i * 140
     ch += (f'<g class="fade" style="animation-delay:{.3+i*.15:.2f}s">'
-           f'<text x="{cx}" y="52" class="lab">{a.upper()}</text>'
+           f'<text x="{cx}" y="52" class="lab" style="letter-spacing:.6px">{a.upper()}</text>'
            f'<text x="{cx}" y="82" class="big">{b}</text>'
            f'<text x="{cx}" y="100" class="sub">{c}</text></g>')
 
 chain = " → ".join(f"×{f:.1f}" for f in FACT)
 on = S["accelerating"]
 
-svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="Am I exponential yet? {verdict()} {fmt(S['total'])} commits since {S['created'][:4]}.">
+svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="commits.exe {verdict()} {fmt(S['total'])} commits since {S['created'][:4]}.">
 <defs>
   <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b0f14"/><stop offset="1" stop-color="#0d1a14"/></linearGradient>
   <radialGradient id="halo" cx=".62" cy=".75" r=".5"><stop offset="0" stop-color="{G1}" stop-opacity=".16"/><stop offset="1" stop-color="{G1}" stop-opacity="0"/></radialGradient>
@@ -153,9 +158,9 @@ svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewB
 <rect x=".5" y=".5" width="{W-1}" height="{H-1}" rx="14" fill="url(#halo)"/>
 
 <g class="fade">
-  <text x="32" y="44" class="lab">RSI MONITOR · @{S["login"].upper()}</text>
-  <text x="32" y="78" style="font:800 28px {SANS};fill:{INK}">Am I exponential yet?</text>
-  <text x="32" y="110" style="font:800 24px {SANS}" fill="url(#txt)">{verdict()}</text>
+  <text x="32" y="44" class="lab">NOT FINANCIAL ADVICE · BUT THE CHART ONLY GOES UP</text>
+  <text x="32" y="78" style="font:800 30px {MONO};fill:{INK}">commits.exe</text>
+  <text x="32" y="110" style="font:700 22px {MONO}" fill="url(#txt)">{verdict()}<tspan class="blink" fill="{G2}">▍</tspan></text>
 </g>
 <line x1="540" x2="540" y1="36" y2="108" stroke="{LINE}"/>
 {ch}
