@@ -88,7 +88,7 @@ def bars():
     """Thicker bars; between rows a curved red arrow from one year's number to the next, with the % in green."""
     top = max(c for _, c in YEARS)
     out = '<text x="560" y="146" class="lab">COMMITS PER YEAR</text>'
-    BW, BH, GAP, X = 108, 20, 36, 604
+    BW, BH, GAP, X = 108, 27, 36, 604
     ends = []  # (x right after the value label, row centre y)
     for i, (y, c) in enumerate(YEARS):
         yc = 168 + i * GAP
@@ -99,14 +99,29 @@ def bars():
                 f'<rect x="{X}" y="{yc-BH/2}" width="{bw:.1f}" height="{BH}" rx="5" fill="{"url(#barh)" if last else G1}" opacity="{1 if last else .25+.55*c/top:.2f}" class="growx" style="animation-delay:{.9+i*.18:.2f}s"/>'
                 f'<text x="{X+bw+8:.1f}" y="{yc+4.5}" class="val fade" style="animation-delay:{1.2+i*.18:.2f}s{";font-weight:700" if last else ""}">{label}</text>')
         ends.append((X + bw + 8 + len(label) * 7.3, yc))
+    import math as _m
     for i in range(len(YEARS) - 1):
         (x1, y1), (x2, y2) = ends[i], ends[i + 1]
-        x1, y1, x2, y2 = x1 + 5, y1 - 2, x2 + 6, y2 - 6
-        bulge = max(x1, x2) + 16
+        # a loose marker swoop: out to the right of this number, hooking down onto the next one
+        x1, y1, x2, y2 = x1 + 4, y1 - 3, x2 + 7, y2 - 9
+        bx = max(x1, x2) + 18
+        c1 = (bx + 2, y1 - 4)
+        c2 = (bx + 6, y2 - 8)
+        path = f"M{x1:.1f},{y1:.1f} C{c1[0]:.1f},{c1[1]:.1f} {c2[0]:.1f},{c2[1]:.1f} {x2:.1f},{y2:.1f}"
+        dx, dy = x2 - c2[0], y2 - c2[1]
+        n = _m.hypot(dx, dy) or 1
+        ux, uy = dx / n, dy / n
+        head = ""
+        for ang in (.5, -.5):  # two short strokes = hand-drawn arrow head
+            ca, sa = _m.cos(ang), _m.sin(ang)
+            hx, hy = -(ux * ca - uy * sa) * 8, -(ux * sa + uy * ca) * 8
+            head += f" M{x2:.1f},{y2:.1f} l{hx:.1f},{hy:.1f}"
         pct = (YEARS[i + 1][1] / YEARS[i][1] - 1) * 100
         out += (f'<g class="fade" style="animation-delay:{1.5+i*.2:.2f}s">'
-                f'<path d="M{x1:.1f},{y1:.1f} C{bulge:.1f},{y1:.1f} {bulge:.1f},{y2-4:.1f} {x2:.1f},{y2:.1f}" stroke="#f85149" stroke-width="1.6" fill="none" marker-end="url(#arr)"/>'
-                f'<text x="{bulge+4:.1f}" y="{(y1+y2)/2+4:.1f}" style="font:700 11px {MONO};fill:{G1}">+{pct:.0f}%</text></g>')
+                f'<g filter="url(#rough)" stroke="#ff4433" fill="none" stroke-linecap="round" stroke-linejoin="round">'
+                f'<path d="{path}{head}" stroke-width="2.3"/>'
+                f'<path d="{path}" stroke-width="1" opacity=".45" transform="translate(.8,.6)"/></g>'
+                f'<text x="{bx+10:.1f}" y="{(y1+y2)/2+3:.1f}" style="font:700 11px {MONO};fill:{G1}">+{pct:.0f}%</text></g>')
     g = YEARS[-1][1] / YEARS[-2][1]
     out += f'<text x="808" y="352" class="sub fade" text-anchor="end" style="font-size:12px;font-weight:700;animation-delay:2s">{CUR} so far: ×{g:.1f} vs {CUR-1}</text>'
     return out
@@ -166,7 +181,7 @@ W, H = 840, 370
 LABEL = f"commits.exe — {status()}. {fmt(S['total'])} commits since {S['created'][:4]}, updated daily."
 svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="{LABEL}">
 <defs>
-  <marker id="arr" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 Z" fill="#f85149"/></marker>
+  <filter id="rough" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".06" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="2.2"/></filter>
   <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b0f14"/><stop offset="1" stop-color="#0d1a14"/></linearGradient>
   <radialGradient id="halo" cx=".6" cy=".8" r=".55"><stop offset="0" stop-color="{G1}" stop-opacity=".14"/><stop offset="1" stop-color="{G1}" stop-opacity="0"/></radialGradient>
   <linearGradient id="ln" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="{G1}" stop-opacity=".55"/><stop offset=".75" stop-color="{G1}"/><stop offset="1" stop-color="{G2}"/></linearGradient>
