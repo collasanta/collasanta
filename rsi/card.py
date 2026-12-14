@@ -179,6 +179,32 @@ DESK = (f'<rect x="318" y="{_desk_y:.1f}" width="214" height="7" rx="3.5" fill="
         f'<rect x="322" y="{_desk_y:.1f}" width="206" height="1.5" rx=".75" fill="#8b949e"/>')
 MASCOTS = DESK + mascot(318, 57, _S, False, 0) + mascot(318 + MASCOT["w"] * _S, 57, _S, True, -_T / 2)
 
+# ---- easter egg: a small eye of Horus in the top-left corner, with the page views ----
+# The numbers are filled in by the views counter (worker/), which serves this card and
+# replaces VIEWS_MARK. Opened straight from the repo, the card shows the eye alone.
+VIEWS_MARK = "<!--commits-exe:views-->"
+HORUS = [
+    "...###############....",
+    "......................",
+    ".....#########........",
+    "...##.........##......",
+    "..#.....ooo.....#.....",
+    ".#.....ooooo.....#####",
+    "..#.....ooo.....#.....",
+    "...##.........##......",
+    ".....#########........",
+    "........#.....##......",
+    "........#.......##....",
+    "........#.........#.##",
+    ".......##.........#..#",
+    ".......##..........##.",
+]
+EYE = (f'<g class="fade" style="animation-delay:2.2s;opacity:.55">'
+       f'<g transform="translate(32,15) scale(.5)" shape-rendering="crispEdges"><g class="horus">'
+       + "".join(f'<rect x="{x}" y="{y}" width="1" height="1" fill="{G2 if ch == "o" else G1}"/>'
+                 for y, row in enumerate(HORUS) for x, ch in enumerate(row) if ch != ".")
+       + f'</g></g><text x="46" y="22" class="horus-v" style="font:9px {MONO};fill:{MUTED}">{VIEWS_MARK}</text></g>')
+
 W, H = 840, 370
 LABEL = f"commits.exe — {status()}. {fmt(S['total'])} commits since {S['created'][:4]}, updated daily."
 svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="{LABEL}">
@@ -216,6 +242,10 @@ svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewB
   @keyframes growx{{from{{transform:scaleX(0)}}}}
   @keyframes ping{{0%{{transform:scale(1);opacity:.8}}100%{{transform:scale(3.2);opacity:0}}}}
   @keyframes blink{{to{{visibility:hidden}}}}
+  .horus{{transform-box:fill-box;transform-origin:center;animation:horus 6s ease-in-out 2.6s infinite}}
+  .horus-v{{animation:horusv 6s ease-in-out 2.6s infinite}}
+  @keyframes horus{{0%,92%,100%{{transform:scaleY(1)}}96%{{transform:scaleY(.1)}}}}
+  @keyframes horusv{{0%,92%,100%{{opacity:1}}96%{{opacity:0}}}}
   {_keyframes()}
   @media (prefers-reduced-motion:reduce){{*{{animation:none!important;stroke-dashoffset:0!important}}}}
 </style>
@@ -232,6 +262,7 @@ svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewB
 {chart(32, 500, 300, 160)}
 {bars()}
 <text x="32" y="352" style="font:10px {MONO};fill:{FAINT}">accelerating every year ⇒ RSI factor: <tspan fill="{G2}" font-weight="700">{"ON" if S["accelerating"] else "warming up"}</tspan></text>
+{EYE}
 <text x="808" y="22" style="font:9px {SANS};fill:{FAINT}" text-anchor="end">get yours ↗ github.com/collasanta/commits-exe · live · {S["today"]}</text>
 </svg>'''
 
