@@ -99,7 +99,7 @@ def stats(created, today, days):
     last_month_same = win(pm_end.replace(day=1), pm_end.replace(day=min(today.day, pm_end.day)))
 
     return dict(
-        this_week=this_week, last_week=last_week, last_week_same=last_week_same, week_start=str(monday),
+        today_count=days.get(str(today), 0), this_week=this_week, last_week=last_week, last_week_same=last_week_same, week_start=str(monday),
         this_month=this_month, last_month_same=last_month_same,
         login=LOGIN, created=created, today=str(today), total=sum(days.values()),
         months=mk, monthly=mv, cumulative=cum, yearly=yearly, year_factors=factors,

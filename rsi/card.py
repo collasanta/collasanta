@@ -85,22 +85,30 @@ def chart(x0, x1, y0, y1):
 
 # ---- yearly bars ----
 def bars():
+    """Thicker bars; between rows a curved red arrow from one year's number to the next, with the % in green."""
     top = max(c for _, c in YEARS)
     out = '<text x="560" y="146" class="lab">COMMITS PER YEAR</text>'
+    BW, BH, GAP, X = 108, 20, 36, 604
+    ends = []  # (x right after the value label, row centre y)
     for i, (y, c) in enumerate(YEARS):
-        yy = 166 + i * 34
-        bw = max(4, 150 * c / top)
+        yc = 168 + i * GAP
+        bw = max(6, BW * c / top)
         last = i == len(YEARS) - 1
-        out += (f'<text x="560" y="{yy+4}" style="font:{"700 " if last else ""}13px {MONO};fill:{INK if last else MUTED}">{y}</text>'
-                f'<rect x="604" y="{yy-8}" width="{bw:.1f}" height="14" rx="4" fill="{"url(#barh)" if last else G1}" opacity="{1 if last else .25+.55*c/top:.2f}" class="growx" style="animation-delay:{.9+i*.18:.2f}s"/>'
-                f'<text x="{612+bw:.1f}" y="{yy+4}" class="val fade" style="animation-delay:{1.2+i*.18:.2f}s">{fmt(c)}</text>')
-        if i + 1 < len(YEARS):  # growth to the next year, between the two bars
-            pct = (YEARS[i + 1][1] / c - 1) * 100
-            out += (f'<g class="fade" style="animation-delay:{1.5+i*.18:.2f}s">'
-                    f'<text x="610" y="{yy+21}" style="font:700 11px {SANS};fill:#f85149">↓</text>'
-                    f'<text x="622" y="{yy+21}" style="font:700 11px {MONO};fill:{G1}">+{pct:.0f}%</text></g>')
+        label = fmt(c)
+        out += (f'<text x="560" y="{yc+4.5}" style="font:{"700 " if last else ""}13px {MONO};fill:{INK if last else MUTED}">{y}</text>'
+                f'<rect x="{X}" y="{yc-BH/2}" width="{bw:.1f}" height="{BH}" rx="5" fill="{"url(#barh)" if last else G1}" opacity="{1 if last else .25+.55*c/top:.2f}" class="growx" style="animation-delay:{.9+i*.18:.2f}s"/>'
+                f'<text x="{X+bw+8:.1f}" y="{yc+4.5}" class="val fade" style="animation-delay:{1.2+i*.18:.2f}s{";font-weight:700" if last else ""}">{label}</text>')
+        ends.append((X + bw + 8 + len(label) * 7.3, yc))
+    for i in range(len(YEARS) - 1):
+        (x1, y1), (x2, y2) = ends[i], ends[i + 1]
+        x1, y1, x2, y2 = x1 + 5, y1 - 2, x2 + 6, y2 - 6
+        bulge = max(x1, x2) + 16
+        pct = (YEARS[i + 1][1] / YEARS[i][1] - 1) * 100
+        out += (f'<g class="fade" style="animation-delay:{1.5+i*.2:.2f}s">'
+                f'<path d="M{x1:.1f},{y1:.1f} C{bulge:.1f},{y1:.1f} {bulge:.1f},{y2-4:.1f} {x2:.1f},{y2:.1f}" stroke="#f85149" stroke-width="1.6" fill="none" marker-end="url(#arr)"/>'
+                f'<text x="{bulge+4:.1f}" y="{(y1+y2)/2+4:.1f}" style="font:700 11px {MONO};fill:{G1}">+{pct:.0f}%</text></g>')
     g = YEARS[-1][1] / YEARS[-2][1]
-    out += f'<text x="808" y="344" class="sub fade" text-anchor="end" style="font-size:12px;font-weight:700;animation-delay:2s">{CUR} so far: ×{g:.1f} vs {CUR-1}</text>'
+    out += f'<text x="808" y="352" class="sub fade" text-anchor="end" style="font-size:12px;font-weight:700;animation-delay:2s">{CUR} so far: ×{g:.1f} vs {CUR-1}</text>'
     return out
 
 
@@ -118,10 +126,47 @@ def growth_chain(x, y):
     return f'<text x="{x}" y="{y}" class="fade" style="font:12px {MONO};animation-delay:2.2s">{"".join(parts)}</text>'
 
 
+# ---- the little agent from the GIF, recoloured green, twice (one mirrored) ----
+MASCOT = json.load(open(os.path.join(HERE, "mascot.json")))
+_COL = {"b": G1, "e": "#8b949e", "l": "#3d444d"}
+_T = MASCOT["ms"] * len(MASCOT["seq"]) / 1000
+
+
+def _keyframes():
+    n = len(MASCOT["seq"])
+    css = ""
+    for u in range(len(MASCOT["frames"])):
+        steps = "".join(f"{i*100/n:.3f}%{{opacity:{1 if f == u else 0}}}" for i, f in enumerate(MASCOT["seq"]))
+        css += f"@keyframes mf{u}{{{steps}100%{{opacity:{1 if MASCOT['seq'][0] == u else 0}}}}}"
+    return css
+
+
+def mascot(ox, oy, scale, mirror, delay):
+    w = MASCOT["w"]
+    tf = (f"translate({ox + w*scale:.1f},{oy}) scale({-scale},{scale})" if mirror
+          else f"translate({ox},{oy}) scale({scale})")
+    out = f'<g transform="{tf}" shape-rendering="crispEdges">'
+    for u, rects in enumerate(MASCOT["frames"]):
+        first = MASCOT["seq"][0] == u
+        # keep the agent (and the little grey bits above the lid); drop the GIF's cropped laptop lid
+        body = "".join(f'<rect x="{x}" y="{y}" width="{ww}" height="{h}" fill="{_COL[c]}"/>'
+                       for c, x, y, ww, h in rects if c == "b" or (c == "e" and y + h <= LID_Y))
+        out += (f'<g style="opacity:{1 if first else 0};animation:mf{u} {_T:.2f}s step-end {delay:.2f}s infinite">{body}</g>')
+    return out + "</g>"
+
+
+LID_Y = 64  # where the agents' feet meet the lid, in GIF pixels
+_S = .95
+_desk_y = 57 + LID_Y * _S
+DESK = (f'<rect x="318" y="{_desk_y:.1f}" width="214" height="7" rx="3.5" fill="#3d444d"/>'
+        f'<rect x="322" y="{_desk_y:.1f}" width="206" height="1.5" rx=".75" fill="#8b949e"/>')
+MASCOTS = DESK + mascot(318, 57, _S, False, 0) + mascot(318 + MASCOT["w"] * _S, 57, _S, True, -_T / 2)
+
 W, H = 840, 370
 LABEL = f"commits.exe — {status()}. {fmt(S['total'])} commits since {S['created'][:4]}, updated daily."
 svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="{LABEL}">
 <defs>
+  <marker id="arr" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 Z" fill="#f85149"/></marker>
   <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b0f14"/><stop offset="1" stop-color="#0d1a14"/></linearGradient>
   <radialGradient id="halo" cx=".6" cy=".8" r=".55"><stop offset="0" stop-color="{G1}" stop-opacity=".14"/><stop offset="1" stop-color="{G1}" stop-opacity="0"/></radialGradient>
   <linearGradient id="ln" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="{G1}" stop-opacity=".55"/><stop offset=".75" stop-color="{G1}"/><stop offset="1" stop-color="{G2}"/></linearGradient>
@@ -150,6 +195,7 @@ svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewB
   @keyframes growx{{from{{transform:scaleX(0)}}}}
   @keyframes ping{{0%{{transform:scale(1);opacity:.8}}100%{{transform:scale(3.2);opacity:0}}}}
   @keyframes blink{{to{{visibility:hidden}}}}
+  {_keyframes()}
   @media (prefers-reduced-motion:reduce){{*{{animation:none!important;stroke-dashoffset:0!important}}}}
 </style>
 <rect x=".5" y=".5" width="{W-1}" height="{H-1}" rx="14" fill="url(#bg)" stroke="#30363d"/>
@@ -158,6 +204,7 @@ svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewB
 <g class="fade"><text x="32" y="44" class="lab">NOT FINANCIAL ADVICE · BUT THE CHART ONLY GOES UP</text>
 <text x="32" y="78" style="font:800 30px {MONO};fill:{INK}">commits.exe</text>
 <text x="32" y="108" style="font:700 22px {MONO}" fill="url(#txt)">{status()}<tspan class="blink" fill="{G2}">▍</tspan></text></g>
+{MASCOTS}
 <line x1="540" x2="540" y1="34" y2="112" stroke="{LINE}"/>
 {counters(560, 40)}
 <text x="32" y="146" class="lab">COMMITS PER MONTH · 3-MONTH AVERAGE · SINCE {S["created"][:4]}</text>
